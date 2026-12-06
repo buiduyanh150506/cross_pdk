@@ -1,0 +1,6 @@
+.venv/
+out/
+*.zip
+data/raw/
+logs/*.make.log
+__pycache__/

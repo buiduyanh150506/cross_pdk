@@ -1,0 +1,11 @@
+platform,design,variant,core_utilization,place_density,grt_seed,routing_layer_adjustment,status,seconds,date
+sky130hd,jpeg,u50_s1,50,auto,1,0.5,fail,38,2026-12-03
+asap7,jpeg,u70_s1,70,0.75,1,0.5,fail,37,2026-12-03
+sky130hd,jpeg,u50_s1,50,auto,1,0.5,ok,158,2026-12-03
+asap7,jpeg,u70_s1,70,0.75,1,0.5,ok,261,2026-12-03
+sky130hd,jpeg,u30_s1,30,auto,1,0.5,ok,196,2026-12-03
+sky130hd,jpeg,u40_s1,40,auto,1,0.5,ok,207,2026-12-03
+sky130hd,jpeg,u60_s1,60,auto,1,0.5,ok,234,2026-12-03
+asap7,jpeg,u50_s1,50,0.75,1,0.5,ok,294,2026-12-03
+asap7,jpeg,u60_s1,60,0.75,1,0.5,ok,311,2026-12-03
+asap7,jpeg,u80_s1,80,0.85,1,0.5,ok,363,2026-12-03
