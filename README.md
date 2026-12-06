@@ -52,3 +52,21 @@ Tham số chạy: `GRT_SEED=1`, `ROUTING_LAYER_ADJUSTMENT=0.5`, `SKIP_INCREMENTA
 - Ubuntu 24.04 trên WSL2
 
 Ghi chú: `logs/runs.csv` có 2 dòng `fail` đầu tiên do lần chạy đầu bị lỗi cấu hình, đã sửa và chạy lại thành công.
+
+## Kết quả sơ bộ
+
+| PDK | Util (%) | y_median | y_p95 | y_std | corr(RUDY, Y) |
+|---|---|---|---|---|---|
+| asap7 | 50 | 0.667 | 0.829 | 0.098 | 0.884 |
+| asap7 | 60 | 0.694 | 0.833 | 0.097 | 0.851 |
+| asap7 | 70 | 0.714 | 0.857 | 0.093 | 0.812 |
+| asap7 | 80 | 0.750 | 0.861 | 0.095 | 0.804 |
+| sky130hd | 30 | 0.783 | 0.955 | 0.091 | 0.689 |
+| sky130hd | 40 | 0.826 | 0.957 | 0.080 | 0.601 |
+| sky130hd | 50 | 0.864 | 0.969 | 0.079 | 0.591 |
+| sky130hd | 60 | 0.909 | 1.000 | 0.075 | 0.577 |
+
+- Utilization tăng thì tắc nghẽn (y_median, y_p95) tăng ở cả hai PDK.
+- Không cấu hình nào có overflow (frac_overflow = 0.0).
+- Tương quan RUDY và Y giảm dần khi utilization tăng.
+- Mỗi cấu hình chỉ chạy một lần (seed = 1), nên chưa đủ để kết luận thống kê.
