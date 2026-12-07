@@ -1,3 +1,6 @@
+# fastroute_uniform.tcl
+# Thiết lập global routing dùng chung cho mọi thiết kế và cả hai PDK.
+# Lý do: file mặc định của ORFS đặt mức giảm capacity khác nhau
 #   (platform sky130hd: 0.2 cố định; platform asap7: ROUTING_LAYER_ADJUSTMENT;
 #    designs/sky130hd/aes: 0.3), làm nhãn congestion không cùng thang.
 # Mọi lần chạy dùng cùng giá trị ROUTING_LAYER_ADJUSTMENT truyền từ lệnh make.
