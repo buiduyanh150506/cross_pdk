@@ -16,7 +16,7 @@ Chạy bằng OpenROAD-flow-scripts (ORFS), các tham số khác giữ cố đ�
 - Thiết kế: `jpeg`
 - PDK: `sky130hd` (utilization 30, 40, 50, 60) và `asap7` (utilization 50, 60, 70, 80)
 - Mỗi mẫu gồm đặc trưng X (pin, placement, RUDY) và nhãn Y (congestion) sau global route
-- 8 mẫu, trạng thái QC `dat`, overflow = 0.0
+- 24 mẫu (8 cấu hình × 3 seed global route: 1, 2, 3), trạng thái QC `dat`, overflow = 0.0
 - Tương quan RUDY và Y: 0.58 đến 0.69 (sky130hd), 0.80 đến 0.88 (asap7)
 
 ## Cấu trúc thư mục
@@ -41,6 +41,8 @@ Cần ORFS đã cài và biến `ORFS_ROOT` trỏ tới thư mục ORFS.
     bash scripts/run_extract.sh
     .venv/bin/python scripts/build_dataset.py ~/cross_pdk
     bash scripts/status.sh jpeg
+    # seed bổ sung: SEED=2 và SEED=3 (biến SEED của run_sweep.sh), rồi chạy lại extract + build
+    .venv/bin/python scripts/plot_results.py ~/cross_pdk   # vẽ figures/
 
 Tham số chạy: `GRT_SEED=1`, `ROUTING_LAYER_ADJUSTMENT=0.5`, `SKIP_INCREMENTAL_REPAIR=1`. `OFFSETS` được cộng vào `CORE_UTILIZATION` mặc định của từng thiết kế.
 
@@ -69,4 +71,35 @@ Ghi chú: `logs/runs.csv` có 2 dòng `fail` đầu tiên do lần chạy đầu
 - Utilization tăng thì tắc nghẽn (y_median, y_p95) tăng ở cả hai PDK.
 - Không cấu hình nào có overflow (frac_overflow = 0.0).
 - Tương quan RUDY và Y giảm dần khi utilization tăng.
-- Mỗi cấu hình chỉ chạy một lần (seed = 1), nên chưa đủ để kết luận thống kê.
+- Bảng trên chỉ là seed = 1. Kết quả với 3 seed ở mục dưới.
+
+## Kết quả với 3 seed (GRT_SEED = 1, 2, 3)
+
+![Congestion theo utilization](figures/utilization_vs_congestion.png)
+
+Số liệu trung bình và độ lệch chuẩn nằm ở `figures/summary_by_utilization.csv`.
+
+- `y_median` và `y_p95` gần như không đổi giữa các seed (độ lệch chuẩn bằng 0 ở hầu hết cấu hình, lớn nhất 0.0017 ở sky130hd u60).
+- `corr(RUDY, Y)` lệch nhỏ: độ lệch chuẩn tối đa 0.006 (sky130hd), 0.0012 (asap7).
+- Xu hướng theo utilization không phụ thuộc seed global route.
+- Giới hạn: chỉ đổi seed của global route (`GRT_SEED`). Placement giữ nguyên nên X giống hệt giữa các seed. Biến thiên do seed placement (`GPL_RANDOM_SEED`) chưa được đo.
+- Nhận xét: sky130hd có congestion cao hơn asap7 ở mọi mức; tại u60 `y_p95` của sky130hd đạt 1.0, sát ngưỡng overflow.
+
+## Định dạng dữ liệu
+
+Mỗi mẫu là `data/samples/<platform>_<design>_u<util>_s<seed>.npz`. Đọc bằng:
+
+    import numpy as np
+    d = np.load("data/samples/asap7_jpeg_u50_s1.npz")
+    X, Y = d["X"], d["Y"]
+
+| Khóa | Kích thước | Ý nghĩa |
+|---|---|---|
+| `X` | (3, H, W) | Đặc trưng theo thứ tự kênh trong `channels`: `placement`, `pin`, `rudy` |
+| `Y` | (H, W) | Nhãn congestion = usage / capacity của GCell sau global route. Là tỉ lệ, không cắt trần; giá trị > 1 là overflow; NaN nếu capacity = 0 |
+| `Y_h`, `Y_v` | (H, W) | Thành phần hướng ngang và hướng dọc của Y |
+| `mask` | (H, W) | `True` ở ô có nhãn hợp lệ (không NaN) |
+| `x_edges`, `y_edges` | (W,), (H,) | Tọa độ GCell theo trục x và y |
+| `channels` | (3,) | Tên các kênh của `X` |
+
+Kích thước GCell: 6.9 µm (sky130hd), 0.57 µm (asap7). Lưới có kích thước khác nhau giữa các cấu hình, vì vậy H và W đọc từ từng file. Thống kê và trạng thái QC của từng mẫu nằm trong `data/manifest.csv`.
