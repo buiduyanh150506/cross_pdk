@@ -16,7 +16,7 @@ Chạy bằng OpenROAD-flow-scripts (ORFS), các tham số khác giữ cố đ�
 - Thiết kế: `jpeg`
 - PDK: `sky130hd` (utilization 30, 40, 50, 60) và `asap7` (utilization 50, 60, 70, 80)
 - Mỗi mẫu gồm đặc trưng X (pin, placement, RUDY) và nhãn Y (congestion) sau global route
-- 24 mẫu (8 cấu hình × 3 seed global route: 1, 2, 3), trạng thái QC `dat`, overflow = 0.0
+- 40 mẫu (8 cấu hình × 5 lần chạy: `GRT_SEED` 1, 2, 3 và `GPL_RANDOM_SEED` 2, 3), trạng thái QC `dat`, overflow = 0.0
 - Tương quan RUDY và Y: 0.58 đến 0.69 (sky130hd), 0.80 đến 0.88 (asap7)
 
 ## Cấu trúc thư mục
@@ -41,7 +41,8 @@ Cần ORFS đã cài và biến `ORFS_ROOT` trỏ tới thư mục ORFS.
     bash scripts/run_extract.sh
     .venv/bin/python scripts/build_dataset.py ~/cross_pdk
     bash scripts/status.sh jpeg
-    # seed bổ sung: SEED=2 và SEED=3 (biến SEED của run_sweep.sh), rồi chạy lại extract + build
+    # seed bổ sung: SEED=2 hoặc SEED=3 (seed global route), GPLSEED=2 hoặc GPLSEED=3 (seed placement),
+    # ví dụ: GPLSEED=2 DESIGNS=jpeg bash scripts/run_sweep.sh; rồi chạy lại extract + build
     .venv/bin/python scripts/plot_results.py ~/cross_pdk   # vẽ figures/
 
 Tham số chạy: `GRT_SEED=1`, `ROUTING_LAYER_ADJUSTMENT=0.5`, `SKIP_INCREMENTAL_REPAIR=1`. `OFFSETS` được cộng vào `CORE_UTILIZATION` mặc định của từng thiết kế.
@@ -71,23 +72,32 @@ Ghi chú: `logs/runs.csv` có 2 dòng `fail` đầu tiên do lần chạy đầu
 - Utilization tăng thì tắc nghẽn (y_median, y_p95) tăng ở cả hai PDK.
 - Không cấu hình nào có overflow (frac_overflow = 0.0).
 - Tương quan RUDY và Y giảm dần khi utilization tăng.
-- Bảng trên chỉ là seed = 1. Kết quả với 3 seed ở mục dưới.
+- Bảng trên chỉ là seed = 1. Kết quả nhiều seed ở mục dưới.
 
-## Kết quả với 3 seed (GRT_SEED = 1, 2, 3)
+## Kết quả với nhiều seed
 
 ![Congestion theo utilization](figures/utilization_vs_congestion.png)
 
-Số liệu trung bình và độ lệch chuẩn nằm ở `figures/summary_by_utilization.csv`.
+- Hàng trên: biến thiên theo seed global route (`GRT_SEED` = 1, 2, 3).
+- Hàng dưới: biến thiên theo seed placement (bản mặc định, `GPL_RANDOM_SEED` = 2, 3; `GRT_SEED` = 1).
+- Mỗi điểm là trung bình ± độ lệch chuẩn của 3 mẫu. Số liệu nằm ở `figures/summary_by_utilization.csv`.
 
-- `y_median` và `y_p95` gần như không đổi giữa các seed (độ lệch chuẩn bằng 0 ở hầu hết cấu hình, lớn nhất 0.0017 ở sky130hd u60).
-- `corr(RUDY, Y)` lệch nhỏ: độ lệch chuẩn tối đa 0.006 (sky130hd), 0.0012 (asap7).
-- Xu hướng theo utilization không phụ thuộc seed global route.
-- Giới hạn: chỉ đổi seed của global route (`GRT_SEED`). Placement giữ nguyên nên X giống hệt giữa các seed. Biến thiên do seed placement (`GPL_RANDOM_SEED`) chưa được đo.
-- Nhận xét: sky130hd có congestion cao hơn asap7 ở mọi mức; tại u60 `y_p95` của sky130hd đạt 1.0, sát ngưỡng overflow.
+Nhận xét:
+
+- Seed global route gần như không làm đổi kết quả: độ lệch chuẩn của `y_median` và `y_p95` bằng 0 ở hầu hết cấu hình (lớn nhất 0.0017); của `corr(RUDY, Y)` tối đa 0.006.
+- Seed placement tạo biến thiên thật: `y_p95` lệch chuẩn tối đa 0.018 (sky130hd u50), `corr(RUDY, Y)` tối đa 0.015 (sky130hd u60). Bản đồ Y cục bộ đổi nhiều (lệch tối đa mỗi ô 0.29 đến 0.38), dù thống kê tổng hợp đổi ít. `y_median` ít nhạy vì giá trị bị lượng tử hóa.
+- Xu hướng chính không phụ thuộc seed: congestion tăng theo utilization; sky130hd cao hơn asap7 ở mọi mức; `corr(RUDY, Y)` của asap7 (0.80 đến 0.88) cao hơn sky130hd (0.57 đến 0.69).
+- Cần thận trọng với chênh lệch nhỏ: `corr` của sky130hd ở u40, u50, u60 (0.601, 0.590, 0.589 ở seed 1) không phân biệt được với nhau; `y_p95` của asap7 giữa u60 và u70 chênh 0.006, nhỏ hơn độ lệch chuẩn 0.014. Chỉ xu hướng giảm của asap7 (0.883 xuống 0.801) và bước u30 sang u40 của sky130hd là rõ.
+
+Giới hạn:
+
+- Mỗi cấu hình chỉ có 3 mẫu mỗi loại seed, nên độ lệch chuẩn là ước lượng thô.
+- Bản "mặc định" là lần chạy không truyền `GPL_RANDOM_SEED`, chưa chắc trùng với seed 1 tường minh; coi nó là một lần chạy độc lập.
+- Mới thử một thiết kế (`jpeg`).
 
 ## Định dạng dữ liệu
 
-Mỗi mẫu là `data/samples/<platform>_<design>_u<util>_s<seed>.npz`. Đọc bằng:
+Mỗi mẫu là `data/samples/<platform>_<design>_u<util>_s<seed>[_p<seed>].npz` (hậu tố `_p<seed>` nếu đổi seed placement). Đọc bằng:
 
     import numpy as np
     d = np.load("data/samples/asap7_jpeg_u50_s1.npz")

@@ -14,6 +14,7 @@ PLATFORMS=(${PLATFORMS:-sky130hd asap7})
 OFFSETS=(${OFFSETS:--20 -10 0 10})          # cộng vào CORE_UTILIZATION mặc định (D-14: không mức nào vượt 85)
 MAX_UTIL=85
 SEED=${SEED:-1}                            # GRT_SEED
+GPLSEED=${GPLSEED:-}                       # GPL_RANDOM_SEED (de trong = mac dinh cua ORFS)
 RLA=${RLA:-0.5}                            # ROUTING_LAYER_ADJUSTMENT dùng chung
 FR_TCL="$PROJ/config/fastroute_uniform.tcl"
 GRT_ARGS="-congestion_report_iter_step 5 -verbose -allow_congestion"
@@ -39,6 +40,7 @@ for P in "${PLATFORMS[@]}"; do
       U=$(( BASE + O ))
       if [ "$U" -gt "$MAX_UTIL" ] || [ "$U" -lt 10 ]; then continue; fi
       V="u${U}_s${SEED}"
+      [ -n "$GPLSEED" ] && V="${V}_p${GPLSEED}"
 
       # Nếu thiết kế cố định PLACE_DENSITY và utilization được tăng lên (O > 0),
       # nâng mật độ mục tiêu để placement không thất bại. Cấu hình gốc (O <= 0) giữ nguyên.
@@ -57,6 +59,7 @@ for P in "${PLATFORMS[@]}"; do
            FLOW_VARIANT="$V" \
            CORE_UTILIZATION="$U" $PD_ARG \
            GRT_SEED="$SEED" \
+           ${GPLSEED:+GPL_RANDOM_SEED=$GPLSEED} \
            ROUTING_LAYER_ADJUSTMENT="$RLA" \
            FASTROUTE_TCL="$FR_TCL" \
            SKIP_INCREMENTAL_REPAIR=1 \
